@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cubic Play</title>
+<style>
+body {
+  margin: 0;
+  padding: 0;
+  background: white;
+  font-family: 'Courier New', monospace;
+  text-align: center;
+  overflow-x: hidden;
+}
+
+/* 뒤로가기 */
+#backBtn {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  padding: 10px 20px;
+  border: 1px solid black;
+  background: white;
+  cursor: pointer;
+  z-index: 10;
+}
+
+h2 {
+  margin-top: 50px;
+  font-size: 16px;
+  font-weight: normal;
+  position: relative;
+  left: 50px;
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 60px;
+  margin-top: 20px;
+}
+
+.selectBox {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.selectBox img {
+  width: 50px;
+  height: 50px;
+  border: 1px solid black;
+  cursor: pointer;
+  object-fit: cover;
+}
+
+.selectBox img.selected {
+  border: 2px solid black;
+}
+
+/* 중앙 메인 박스 */
+.mainBox {
+  position: relative;
+  width: 400px;
+  height: 400px;
+  border: 1px solid black;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+
+.cubic {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  pointer-events: none;
+  transform: scale(0);
+  animation: pop 0.2s forwards;
+}
+
+/* 큐빅 "톡" 애니메이션 */
+@keyframes pop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.4); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.bottomBtns {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  transform: translate(50px, 0px);
+}
+
+button {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  padding: 8px 18px;
+  border: 1px solid black;
+  cursor: pointer;
+  background: white;
+}
+
+#resetBtn {
+  background: black;
+  color: white;
+}
+
+.guideText {
+  font-size: 12px;
+  color: #555;
+  margin-top: 8px;
+  animation: blink 1.2s infinite;
+  transform: translate(50px, 0px);
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* 완성 화면 */
+.finalView {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(255, 255, 255, 0);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  animation: fadeBg 0.8s forwards;
+}
+
+.finalImage {
+  width: 400px;
+  height: 400px;
+  border: none;
+  pointer-events: none;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+@keyframes fadeBg {
+  from { background: rgba(255, 255, 255, 0); }
+  to { background: rgba(255, 255, 255, 1); }
+}
+</style>
+</head>
+<body>
+
+<!-- 🔙 창 닫기 전용 -->
+<button id="backBtn">← back</button>
+
+<h2>cubic play</h2>
+<div class="guideText">choose an image & click on it to place cubics!</div>
+
+<div class="container">
+  <div class="selectBox" id="imgSelect">
+    <img src="https://i.imgur.com/0ihg8cm.jpeg">
+    <img src="https://i.imgur.com/CVu4Ss8.jpeg">
+    <img src="https://i.imgur.com/aHmwNCf.jpeg">
+    <img src="https://i.imgur.com/9pJpEY2.jpeg">
+    <img src="https://i.imgur.com/RBNPYUx.jpeg">
+  </div>
+
+  <div class="mainBox" id="mainBox"></div>
+</div>
+
+<div class="bottomBtns">
+  <button id="resetBtn">Reset</button>
+  <button id="finBtn">fin</button>
+</div>
+
+<script>
+const mainBox = document.getElementById('mainBox');
+const imgSelect = document.getElementById('imgSelect');
+const resetBtn = document.getElementById('resetBtn');
+const finBtn = document.getElementById('finBtn');
+
+// 🧱 큐빅 이미지 리스트
+const cubics = [
+  'https://i.imgur.com/1m5elCx.png',
+  'https://i.imgur.com/hOIGv9i.png',
+  'https://i.imgur.com/gHjAXis.png',
+  'https://i.imgur.com/8QYhPhx.png',
+  'https://i.imgur.com/GAq3mmH.png',
+  'https://i.imgur.com/jaKDRYs.png',
+  'https://i.imgur.com/u73BAhU.png',
+  'https://i.imgur.com/y6lSFb8.png',
+  'https://i.imgur.com/TbkNtJg.png',
+  'https://i.imgur.com/yJSJFcb.png'
+];
+
+// 이미지 선택
+imgSelect.querySelectorAll('img').forEach(img => {
+  img.addEventListener('click', () => {
+    imgSelect.querySelectorAll('img').forEach(i => i.classList.remove('selected'));
+    img.classList.add('selected');
+    mainBox.style.backgroundImage = `url(${img.src})`;
+  });
+});
+
+// 클릭 시 큐빅 생성
+mainBox.addEventListener('click', e => {
+  if (!mainBox.style.backgroundImage) return;
+  const rect = mainBox.getBoundingClientRect();
+  const x = e.clientX - rect.left - 10;
+  const y = e.clientY - rect.top - 10;
+  const cubic = document.createElement('img');
+  cubic.src = cubics[Math.floor(Math.random() * cubics.length)];
+  cubic.className = 'cubic';
+  cubic.style.left = `${x}px`;
+  cubic.style.top = `${y}px`;
+  mainBox.appendChild(cubic);
+});
+
+// Reset 버튼
+resetBtn.addEventListener('click', () => {
+  document.querySelectorAll('.cubic').forEach(c => c.remove());
+});
+
+// fin 버튼
+finBtn.addEventListener('click', () => {
+  if (!mainBox.style.backgroundImage) return;
+
+  const finalView = document.createElement('div');
+  finalView.className = 'finalView';
+
+  const clone = mainBox.cloneNode(true);
+  clone.classList.add('finalImage');
+
+  finalView.appendChild(clone);
+  document.body.appendChild(finalView);
+
+  // 3초 후 원상복귀
+  setTimeout(() => {
+    finalView.remove();
+  }, 3000);
+});
+
+// 🔙 뒤로가기 → 창 닫기 기능
+document.getElementById('backBtn').addEventListener('click', () => {
+  window.close();
+});
+</script>
+</body>
+</html>
+
